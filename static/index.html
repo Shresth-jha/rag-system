@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Persistent PDF RAG Chatbot — Multi-document conversations that survive restarts. Powered by hybrid retrieval, reranking, and grounded generation.">
+    <title>DocChat — Persistent PDF Conversations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+
+        <!-- ── Left Sidebar: Conversations ── -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                    </div>
+                    <h1 class="logo-text">DocChat</h1>
+                </div>
+                <button class="new-chat-btn" id="newChatBtn" title="New conversation">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    New Chat
+                </button>
+            </div>
+
+            <div class="conversations-list" id="conversationsList">
+                <p class="empty-state">No conversations yet</p>
+            </div>
+
+            <div class="sidebar-footer">
+                <label class="debug-toggle" id="debugToggle" title="Toggle debug panel">
+                    <input type="checkbox" id="debugCheckbox">
+                    <span class="toggle-label">🔧 Debug Mode</span>
+                </label>
+                <p class="footer-text">Hybrid RAG · Persistent Memory</p>
+            </div>
+        </aside>
+
+        <!-- ── Main Chat Area ── -->
+        <main class="chat-area" id="chatArea">
+
+            <!-- Mobile header -->
+            <div class="mobile-header">
+                <button class="menu-btn" id="menuBtn">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+                <h2 class="mobile-title" id="mobileTitle">DocChat</h2>
+                <button class="mobile-docs-btn" id="mobileDocsBtn" title="Documents">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Welcome screen (no active conversation) -->
+            <div class="welcome-screen" id="welcomeScreen">
+                <div class="welcome-icon">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                    </svg>
+                </div>
+                <h2 class="welcome-title">Persistent Document Chat</h2>
+                <p class="welcome-subtitle">Start a new conversation or continue an existing one.<br>Upload PDFs and chat — your history never disappears.</p>
+                <div class="welcome-features">
+                    <div class="feature"><span class="feature-icon">💾</span><span>Persistent Memory</span></div>
+                    <div class="feature"><span class="feature-icon">🔍</span><span>Hybrid Search</span></div>
+                    <div class="feature"><span class="feature-icon">🎯</span><span>Reranking</span></div>
+                    <div class="feature"><span class="feature-icon">🛡️</span><span>Corrective RAG</span></div>
+                </div>
+                <button class="welcome-new-btn" id="welcomeNewBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                    Start New Conversation
+                </button>
+            </div>
+
+            <!-- Conversation view -->
+            <div class="conv-view" id="convView" style="display:none">
+
+                <!-- Conversation top bar -->
+                <div class="conv-topbar" id="convTopbar">
+                    <div class="conv-title-wrap">
+                        <span class="conv-title" id="convTitle">New Conversation</span>
+                        <button class="rename-btn" id="renameBtn" title="Rename">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <button class="docs-toggle-btn" id="docsToggleBtn" title="Toggle documents panel">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        <span class="doc-count-badge" id="docCountBadge">0</span>
+                    </button>
+                </div>
+
+                <!-- Chat messages -->
+                <div class="chat-messages" id="chatMessages"></div>
+
+                <!-- Chat input -->
+                <div class="chat-input-area">
+                    <div class="input-wrapper">
+                        <textarea id="chatInput" class="chat-input"
+                            placeholder="Ask anything about your documents…"
+                            rows="1"></textarea>
+                        <button class="send-btn" id="sendBtn">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="22" y1="2" x2="11" y2="13"/>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="input-hint">Enter to send · Shift+Enter for new line</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- ── Right Panel: Documents ── -->
+        <aside class="docs-panel" id="docsPanel">
+            <div class="docs-panel-header">
+                <h3 class="docs-panel-title">Documents</h3>
+                <button class="close-docs-btn" id="closeDocsBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Upload dropzone -->
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-content">
+                    <svg class="dropzone-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <p class="dropzone-text">Drop PDF here</p>
+                    <p class="dropzone-hint">or click to browse</p>
+                </div>
+                <input type="file" id="fileInput" accept=".pdf" hidden>
+            </div>
+
+            <!-- Upload progress -->
+            <div class="upload-progress" id="uploadProgress" style="display:none">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <p class="progress-text" id="progressText">Processing…</p>
+            </div>
+
+            <!-- Document list for this conversation -->
+            <div class="conv-docs-list" id="convDocsList">
+                <p class="empty-state">No files uploaded yet</p>
+            </div>
+
+            <!-- Global KB section -->
+            <div class="global-kb-section">
+                <div class="global-kb-header">
+                    <span class="global-kb-title">📚 Global Knowledge Base</span>
+                    <span class="global-kb-hint">Always searched</span>
+                </div>
+                <div class="global-docs-list" id="globalDocsList">
+                    <p class="empty-state-sm">No global documents</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+    <script src="/static/app.js"></script>
+</body>
+</html>
